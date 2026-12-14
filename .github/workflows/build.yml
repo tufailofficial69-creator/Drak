@@ -2,11 +2,8 @@ name: Build DARK MUSIC APK
 
 on:
   push:
-    branches:
-      - main
-      - master
-    tags:
-      - 'v*'
+    branches: [main, master]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -37,14 +34,21 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Verify Android project location
+        run: |
+          echo "Repository root: $GITHUB_WORKSPACE"
+          ls -la
+          test -f TXMusicPlayer/settings.gradle.kts || (echo "ERROR: TXMusicPlayer/settings.gradle.kts not found" && exit 1)
+          test -f TXMusicPlayer/app/build.gradle.kts || (echo "ERROR: TXMusicPlayer/app/build.gradle.kts not found" && exit 1)
+
       - name: Build Debug APK
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
+        run: gradle -p TXMusicPlayer :app:assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK as workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: DARK-MUSIC-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: TXMusicPlayer/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -52,5 +56,5 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/debug/app-debug.apk
+          files: TXMusicPlayer/app/build/outputs/apk/debug/app-debug.apk
           generate_release_notes: true
